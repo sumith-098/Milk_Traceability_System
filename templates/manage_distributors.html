@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow" style="border-radius: 20px;">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-handshake"></i> Manage Distributor Partnerships</h4>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">Select the distributors you want to work with. You can transfer packets to any of your linked distributors.</p>
+                    
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Available Distributors:</label>
+                            
+                            {% if distributors %}
+                                <div class="list-group">
+                                    {% for d in distributors %}
+                                    <label class="list-group-item">
+                                        <input class="form-check-input me-2" type="checkbox" 
+                                               name="distributor_ids" value="{{ d.id }}"
+                                               {% if d.id in linked_ids %}checked{% endif %}>
+                                        <strong>{{ d.name }}</strong>
+                                        <span class="text-muted small d-block ms-4">
+                                            <i class="fas fa-map-marker-alt"></i> {{ d.location }}
+                                            {% if d.phone %} | <i class="fas fa-phone"></i> {{ d.phone }}{% endif %}
+                                        </span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i> No distributors registered yet in the system!
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" {% if not distributors %}disabled{% endif %}>
+                                <i class="fas fa-save"></i> Save Partnership Settings
+                            </button>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card mt-4 border-info">
+                <div class="card-body">
+                    <h6 class="text-info"><i class="fas fa-info-circle"></i> How it works:</h6>
+                    <ul class="small mb-0">
+                        <li>Check the boxes for distributors you want to partner with</li>
+                        <li>You can select multiple distributors</li>
+                        <li>When transferring packets, you'll choose from your linked distributors</li>
+                        <li>You can update these partnerships anytime</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

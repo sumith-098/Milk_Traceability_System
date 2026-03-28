@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4 text-primary">Center Dashboard: {{ current_user.name }}</h2>
+    
+    <!-- Partnership Management -->
+    <div class="alert alert-info">
+        <i class="fas fa-handshake"></i> <strong>Linked Distributors:</strong> 
+        {% if distributors %}
+            {% for d in distributors %}
+                <span class="badge bg-primary">{{ d.name }}</span>
+            {% endfor %}
+            <a href="{{ url_for('manage_distributors') }}" class="btn btn-sm btn-outline-info float-end">Manage Partners</a>
+        {% else %}
+            <span class="text-danger">No distributors linked yet!</span>
+            <a href="{{ url_for('manage_distributors') }}" class="btn btn-sm btn-warning float-end">Add Distributors</a>
+        {% endif %}
+    </div>
+    
+    <div class="card border-warning mb-4 shadow-sm">
+        <div class="card-header bg-warning text-dark"><strong>Incoming Approvals (Confirmation Needed)</strong></div>
+        <div class="card-body">
+            <table class="table">
+                <thead><tr><th>Farmer</th><th>Quantity</th><th>Lactation</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% if pending %}
+                        {% for p in pending %}
+                        <tr>
+                            <td>{{ p.farmer.name }}</td>
+                            <td>{{ p.liters }}L</td>
+                            <td>{{ p.lactation_stage }}</td>
+                            <td><a href="{{ url_for('confirm_milk', id=p.id) }}" class="btn btn-sm btn-success">Verify & Accept</a></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted">No pending approvals</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">Confirmed Collections & Packets</div>
+        <div class="card-body">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Farmer</th><th>Liters</th><th>Packet IDs (Scan)</th></tr></thead>
+                <tbody>
+                    {% if confirmed %}
+                        {% for c in confirmed %}
+                        <tr>
+                            <td>{{ c.created_at.strftime('%d %b') }}</td>
+                            <td>{{ c.farmer.name }}</td>
+                            <td>{{ c.liters }}L</td>
+                            <td>
+                                {% for pkt in c.packets %}
+                                <a href="/trace/{{pkt.qr_id}}" target="_blank" class="badge bg-info text-dark">{{ pkt.qr_id }}</a>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted">No confirmed collections yet</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <i class="fas fa-truck"></i> Transfer to Distributor
+        </div>
+        <div class="card-body">
+            {% if packets_to_send %}
+                {% if distributors %}
+                <p class="text-muted small mb-3">Select distributor and click "Transfer" to send packets</p>
+                <div class="row">
+                    {% for pkt in packets_to_send %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <h6 class="card-title">Packet #{{ pkt.qr_id }}</h6>
+                                <p class="small text-muted mb-2">
+                                    Farmer: {{ pkt.collection.farmer.name }}<br>
+                                    Volume: {{ pkt.collection.liters }}L
+                                </p>
+                                <form method="POST" action="{{ url_for('transfer_to_distributor', packet_id=pkt.id) }}" onsubmit="return captureGPS(this)">
+                                    <input type="hidden" name="gps" id="gps_{{ pkt.id }}">
+                                    
+                                    <select name="distributor_id" class="form-select form-select-sm mb-2" required>
+                                        <option value="">-- Select Distributor --</option>
+                                        {% for d in distributors %}
+                                        <option value="{{ d.id }}">{{ d.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    
+                                    <input type="text" name="location" class="form-control form-control-sm mb-2" placeholder="Dispatch location" value="{{ current_user.location }}">
+                                    
+                                    <button type="submit" class="btn btn-success btn-sm w-100">
+                                        <i class="fas fa-paper-plane"></i> Transfer
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> You need to link distributors first!
+                    <a href="{{ url_for('manage_distributors') }}" class="btn btn-warning btn-sm">Add Distributors Now</a>
+                </div>
+                {% endif %}
+            {% else %}
+            <p class="text-center text-muted">No packets ready for transfer</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function captureGPS(form) {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const gpsInput = form.querySelector('input[name="gps"]');
+            gpsInput.value = `${pos.coords.latitude},${pos.coords.longitude}`;
+            form.submit();
+        }, (error) => {
+            // If GPS fails, still submit the form
+            form.submit();
+        });
+        return false; // Prevent immediate submission
+    }
+    return true; // Allow submission if geolocation not supported
+}
+</script>
+{% endblock %}

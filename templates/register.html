@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow p-4" style="border-radius: 20px;">
+            <h3 class="text-center mb-4">Create Account</h3>
+            <form method="POST">
+                <div class="mb-3">
+                    <label>Register as:</label>
+                    <select name="role" id="roleSelect" class="form-select" onchange="toggleFields()" required>
+                        <option value="FARMER">Farmer</option>
+                        <option value="MCC">Milk Collection Center (MCC)</option>
+                        <option value="DISTRIBUTOR">Distributor / Delivery Partner</option>
+                        <option value="RETAILER">Retailer / Shop Owner</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <input type="text" name="username" class="form-control" placeholder="Username" required>
+                </div>
+                <div class="mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <input type="text" name="name" class="form-control" placeholder="Full Name / Company Name" required>
+                </div>
+                
+                <!-- MCC Selection for Farmers -->
+                <div id="mccField" class="mb-3" style="display: none;">
+                    <label class="text-primary small">Select your Milk Collection Center</label>
+                    <select name="mcc_id" class="form-select">
+                        <option value="">-- Select MCC --</option>
+                        {% for m in mccs %}
+                        <option value="{{ m.id }}">{{ m.name }} - {{ m.location }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Distributor Selection for MCCs (MULTIPLE SELECT) -->
+                <div id="distributorField" class="mb-3" style="display: none;">
+                    <label class="text-primary small">Select Distributor Partners (Hold Ctrl/Cmd to select multiple)</label>
+                    <select name="distributor_ids" class="form-select" multiple size="5" style="height: auto;">
+                        {% for d in distributors %}
+                        <option value="{{ d.id }}">{{ d.name }} - {{ d.location }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">💡 Tip: Hold Ctrl (Windows) or Cmd (Mac) and click to select multiple distributors</small>
+                </div>
+
+                <div class="mb-3">
+                    <input type="text" name="location" class="form-control" placeholder="Primary Location / Base City">
+                </div>
+                <div class="mb-3">
+                    <input type="text" name="phone" class="form-control" placeholder="Phone Number">
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100 py-2">Sign Up</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleFields() {
+    var role = document.getElementById("roleSelect").value;
+    var mccField = document.getElementById("mccField");
+    var distributorField = document.getElementById("distributorField");
+    
+    // Reset all fields
+    mccField.style.display = "none";
+    distributorField.style.display = "none";
+    
+    // Show appropriate field based on role
+    if (role === "FARMER") {
+        mccField.style.display = "block";
+    } else if (role === "MCC") {
+        distributorField.style.display = "block";
+    }
+}
+// Run once on load
+toggleFields();
+</script>
+{% endblock %}

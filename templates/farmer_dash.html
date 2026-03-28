@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow p-4 border-0" style="border-radius: 20px;">
+                <h4>Send Milk to MCC</h4>
+                <hr>
+                <form action="/submit_milk" method="POST">
+                    <label>Liters Sourced</label>
+                    <input type="number" step="0.1" name="liters" class="form-control mb-3" required>
+                    <label>Lactation Stage</label>
+                    <select name="lactation" class="form-select mb-3">
+                        <option>Early</option><option>Mid</option><option>Late</option>
+                    </select>
+                    <button class="btn btn-primary w-100">Submit Collection</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card shadow border-0" style="border-radius: 20px;">
+                <div class="card-body">
+                    <h4>Submission History</h4>
+                    <table class="table table-hover">
+                        <thead><tr><th>Date</th><th>Liters</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for h in history %}
+                            <tr>
+                                <td>{{ h.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ h.liters }}L</td>
+                                <td>
+                                    <span class="badge {% if h.status=='Pending' %}bg-warning{% else %}bg-success{% endif %}">
+                                        {{ h.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

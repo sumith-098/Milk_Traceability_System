@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <div class="row align-items-center py-5">
+        <div class="col-lg-6">
+            <h1 class="display-4 fw-bo
+            ld text-primary mb-3">Pure Milk, <br><span class="text-success">Transparent Origin.</span></h1>
+            <p class="lead text-muted mb-4">Connecting Farmers and Milk Collection Centers through a secure, real-time traceability network. Empowering consumers to verify quality with a simple QR scan.</p>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4 me-md-2">Get Started</a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg px-4">Login</a>
+            </div>
+            {% else %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-success btn-lg px-4">Go to My Dashboard</a>
+            {% endif %}
+        </div>
+        <div class="col-lg-6 text-center">
+            <i class="fas fa-microchip fa-10x text-primary opacity-25"></i>
+        </div>
+    </div>
+
+    <div class="row text-center mt-5">
+        <div class="col-md-4">
+            <div class="p-3">
+                <i class="fas fa-user-check fa-3x text-info mb-3"></i>
+                <h5>Verified Farmers</h5>
+                <p class="small text-muted">Direct registration and tracking of milk supply from trusted dairy farmers.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3">
+                <i class="fas fa-qrcode fa-3x text-info mb-3"></i>
+                <h5>Instant Traceability</h5>
+                <p class="small text-muted">Automated QR generation upon MCC confirmation for every milk packet.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3">
+                <i class="fas fa-shield-alt fa-3x text-info mb-3"></i>
+                <h5>Quality Control</h5>
+                <p class="small text-muted">Secure verification process between Farmers and Collection Centers.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4 text-primary"><i class="fas fa-truck"></i> Distributor Dashboard: {{ current_user.name }}</h2>
+    
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <i class="fas fa-boxes"></i> My Packets (In Transit)
+        </div>
+        <div class="card-body">
+            {% if packets %}
+            <div class="row">
+                {% for pkt in packets %}
+                <div class="col-md-6 mb-3">
+                    <div class="card border-info">
+                        <div class="card-header bg-light">
+                            <strong>Packet #{{ pkt.qr_id }}</strong>
+                            <a href="/trace/{{ pkt.qr_id }}" target="_blank" class="btn btn-sm btn-outline-info float-end">
+                                <i class="fas fa-qrcode"></i> View Trace
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <p class="small mb-2">
+                                <i class="fas fa-tractor text-success"></i> <strong>Farmer:</strong> {{ pkt.collection.farmer.name }}<br>
+                                <i class="fas fa-warehouse text-primary"></i> <strong>MCC:</strong> {{ pkt.collection.mcc.name }}<br>
+                                <i class="fas fa-flask text-info"></i> <strong>Volume:</strong> {{ pkt.collection.liters }}L<br>
+                                <i class="fas fa-calendar text-muted"></i> <strong>Collected:</strong> {{ pkt.collection.created_at.strftime('%d %b %Y') }}
+                            </p>
+                            
+                            <hr>
+                            
+                            <form method="POST" action="{{ url_for('transfer_to_retailer', packet_id=pkt.id) }}" onsubmit="return captureGPS(this)">
+                                <label class="small fw-bold mb-1">Transfer to Retailer:</label>
+                                <select name="retailer_id" class="form-select form-select-sm mb-2" required>
+                                    <option value="">-- Select Retailer --</option>
+                                    {% for retailer in retailers %}
+                                    <option value="{{ retailer.id }}">{{ retailer.name }} - {{ retailer.location }}</option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <input type="text" name="location" class="form-control form-control-sm mb-2" placeholder="Current location" value="{{ current_user.location }}">
+                                <input type="hidden" name="gps" id="gps_{{ pkt.id }}">
+                                
+                                <button type="submit" class="btn btn-success btn-sm w-100">
+                                    <i class="fas fa-shipping-fast"></i> Deliver to Retailer
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No packets in your inventory currently</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Manual Tracking Update Section -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-info text-white">
+            <i class="fas fa-map-marker-alt"></i> Update Packet Location (Manual)
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-3">Scan or enter packet QR ID to update its current location</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <input type="text" id="qr_input" class="form-control mb-2" placeholder="Scan or Type QR ID">
+                </div>
+                <div class="col-md-6">
+                    <input type="text" id="loc_input" class="form-control mb-2" placeholder="Current Hub/Location" value="{{ current_user.location }}">
+                </div>
+            </div>
+            <button onclick="sendUpdate()" class="btn btn-primary">
+                <i class="fas fa-location-arrow"></i> Update Location & GPS
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function captureGPS(form) {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const gpsInput = form.querySelector('input[name="gps"]');
+            gpsInput.value = `${pos.coords.latitude},${pos.coords.longitude}`;
+            form.submit();
+        }, (error) => {
+            form.submit();
+        });
+        return false;
+    }
+    return true;
+}
+
+function sendUpdate() {
+    const qrId = document.getElementById('qr_input').value;
+    const location = document.getElementById('loc_input').value;
+    
+    if (!qrId || !location) {
+        alert("Please enter both QR ID and location!");
+        return;
+    }
+    
+    navigator.geolocation.getCurrentPosition((pos) => {
+        const gps = `${pos.coords.latitude},${pos.coords.longitude}`;
+        
+        fetch('/api/update_log', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                qr_id: qrId,
+                location: location,
+                note: "In transit - Location updated by distributor",
+                gps: gps,
+                user_id: {{ current_user.id }},
+                role: "{{ current_user.role }}"
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert("✓ Tracking Updated Successfully!");
+                document.getElementById('qr_input').value = '';
+            } else {
+                alert("Error: " + data.message);
+            }
+        });
+    }, (error) => {
+        alert("Could not get GPS location. Please enable location services.");
+    });
+}
+</script>
+{% endblock %}

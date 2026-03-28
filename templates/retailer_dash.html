@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4 text-primary"><i class="fas fa-store"></i> Retailer Dashboard: {{ current_user.name }}</h2>
+    
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <i class="fas fa-box"></i> My Inventory - Ready for Sale
+        </div>
+        <div class="card-body">
+            {% if packets %}
+            <div class="row">
+                {% for pkt in packets %}
+                <div class="col-md-6 mb-3">
+                    <div class="card border-success">
+                        <div class="card-header bg-light">
+                            <strong>Packet #{{ pkt.qr_id }}</strong>
+                            <a href="/trace/{{ pkt.qr_id }}" target="_blank" class="btn btn-sm btn-outline-success float-end">
+                                <i class="fas fa-qrcode"></i> Show to Customer
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <h6 class="text-success mb-2"><i class="fas fa-leaf"></i> Product Details</h6>
+                                <p class="small mb-1">
+                                    <i class="fas fa-tractor text-success"></i> <strong>Source Farmer:</strong> {{ pkt.collection.farmer.name }}<br>
+                                    <i class="fas fa-map-marker-alt text-danger"></i> <strong>Farm Location:</strong> {{ pkt.collection.farmer.location }}<br>
+                                    <i class="fas fa-warehouse text-primary"></i> <strong>MCC:</strong> {{ pkt.collection.mcc.name }}<br>
+                                    <i class="fas fa-flask text-info"></i> <strong>Volume:</strong> {{ pkt.collection.liters }}L<br>
+                                    <i class="fas fa-calendar text-muted"></i> <strong>Collection Date:</strong> {{ pkt.collection.created_at.strftime('%d %b %Y') }}<br>
+                                    <i class="fas fa-heartbeat text-warning"></i> <strong>Lactation:</strong> {{ pkt.collection.lactation_stage }} Stage
+                                </p>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="/trace/{{ pkt.qr_id }}" target="_blank" class="btn btn-outline-info btn-sm">
+                                    <i class="fas fa-route"></i> View Complete Journey
+                                </a>
+                                
+                                <form method="POST" action="{{ url_for('mark_sold', packet_id=pkt.id) }}" onsubmit="return confirm('Mark this packet as SOLD?') && captureGPS(this)">
+                                    <input type="hidden" name="gps" id="gps_{{ pkt.id }}">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">
+                                        <i class="fas fa-check-circle"></i> Mark as SOLD
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-shopping-basket fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No packets in your inventory</p>
+                <p class="small text-muted">Packets will appear here when distributors deliver them to your store</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Customer QR Scanner Section -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-primary text-white">
+            <i class="fas fa-qrcode"></i> Customer Verification
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-3">Enter packet QR ID to show origin & tracking to customers</p>
+            <div class="input-group">
+                <input type="text" id="customer_qr" class="form-control" placeholder="Scan or Enter QR ID">
+                <button class="btn btn-primary" onclick="showToCustomer()">
+                    <i class="fas fa-search"></i> Show Details
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function captureGPS(form) {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const gpsInput = form.querySelector('input[name="gps"]');
+            gpsInput.value = `${pos.coords.latitude},${pos.coords.longitude}`;
+            form.submit();
+        }, (error) => {
+            form.submit();
+        });
+        return false;
+    }
+    return true;
+}
+
+function showToCustomer() {
+    const qrId = document.getElementById('customer_qr').value.trim();
+    if (qrId) {
+        window.open('/trace/' + qrId, '_blank');
+    } else {
+        alert("Please enter a QR ID");
+    }
+}
+</script>
+{% endblock %}
